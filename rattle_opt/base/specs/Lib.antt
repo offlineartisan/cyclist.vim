@@ -1,0 +1,13 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌%◌, ◌+◌, ◌++◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+
+abbrev pub step_next : ℕ → ℕ → ℕ
+step_next cur n = cond (ltb (cur + 1) n) (cur + 1) 0
+
+abbrev pub step_prev : ℕ → ℕ → ℕ
+step_prev cur n = cond (eqb cur 0) (n - 1) (cur - 1)
+
+abbrev pub active_entries : List ℕ → List ℕ
+active_entries [] = []
+active_entries (x ∷ xs) = cond (eqb x 0) [] [ x ] ++ active_entries xs

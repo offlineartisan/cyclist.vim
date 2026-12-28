@@ -1,0 +1,56 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem?, take };
+ghost { from Rattle.cyclist_base.specs use step_next, step_prev, active_entries };
+
+/// Cyclic index step matching `cyclist#next_listchar()` (`dir == 1`) and `cyclist#prev_listchar()` (`dir == 0`).
+pub fn cycle_index_base(cur: usize, n: usize, forward: u32) -> usize
+    requires { (1 ≤ n) × (cur < n) }
+    ensures {
+        (result < n)
+        × (result ≡ cond (eqb forward 0) (step_prev cur n) (step_next cur n))
+    }
+{
+    if forward == 0 {
+        if cur == 0 { n - 1 } else { cur - 1 }
+    } else {
+        (cur + 1) % n
+    }
+}
+
+/// Non-mutating filter collecting non-zero option entries into `out` without mutating `opts`.
+pub fn format_options_base(opts: &[u32], out: &mut [u32]) -> usize
+    requires { length opts.now ≤ length out.old }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ length opts.now)
+        × (take result out.new ≡ active_entries opts.now)
+    }
+{
+    let n = opts.len();
+    let mut i: usize = 0;
+    let mut k: usize = 0;
+    while i < n {
+        let v = opts[i];
+        if v != 0 {
+            out[k] = v;
+            k += 1;
+        }
+        i += 1;
+    }
+    k
+}
+
+#[test]
+fn test_cyclist_base() {
+    assert!(cycle_index_base(0, 3, 1) == 1);
+    assert!(cycle_index_base(2, 3, 1) == 0);
+    assert!(cycle_index_base(0, 3, 0) == 2);
+    assert!(cycle_index_base(2, 3, 0) == 1);
+
+    let opts: [u32; 4] = [10, 0, 20, 30];
+    let mut out: [u32; 4] = [0; 4];
+    let cnt = format_options_base(&opts, &mut out);
+    assert!(cnt == 3 && out[0] == 10 && out[1] == 20 && out[2] == 30);
+}

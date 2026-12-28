@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "cyclist_opt",
+    deps = [
+        "//base:cyclist_base",
+        "@rattle//library/std",
+    ],
+    visibility = ["//:__subpackages__"],
+)
+
+rattle_test(
+    name = "cyclist_opt_test",
+    size = "small",
+    crate = ":cyclist_opt",
+)

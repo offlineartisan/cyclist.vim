@@ -1,0 +1,59 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use take };
+ghost { from Rattle.cyclist_base.specs use step_next, step_prev, active_entries };
+
+#[unsafe(no_mangle)]
+pub extern "C" fn cyclist_rattle_cycle_index_base(cur: usize, n: usize, forward: u32) -> usize
+    requires { (1 ≤ n) × (cur < n) }
+    ensures {
+        (result < n)
+        × (result ≡ cond (eqb forward 0) (step_prev cur n) (step_next cur n))
+    }
+{
+    cyclist_base::cycle_index_base(cur, n, forward)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn cyclist_rattle_cycle_index_opt(cur: usize, n: usize, forward: u32) -> usize
+    requires { (1 ≤ n) × (cur < n) }
+    ensures {
+        (result < n)
+        × (result ≡ cond (eqb forward 0) (step_prev cur n) (step_next cur n))
+    }
+{
+    cyclist_opt::cycle_index_opt(cur, n, forward)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn cyclist_rattle_format_options_base(opts: &[u32], out: &mut [u32]) -> usize
+    requires { length opts.now ≤ length out.old }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ length opts.now)
+        × (take result out.new ≡ active_entries opts.now)
+    }
+{
+    cyclist_base::format_options_base(opts, out)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn cyclist_rattle_activate_cached_opt(
+    opts: &[u32],
+    cache_valid: u32,
+    cached_len: usize,
+    cached_buf: &mut [u32],
+) -> usize
+    requires {
+        (length opts.now ≤ length cached_buf.old)
+        × (cache_valid ≢ 0 → (cached_len ≤ length opts.now) × (take cached_len cached_buf.old ≡ active_entries opts.now))
+    }
+    ensures {
+        (length cached_buf.new ≡ length cached_buf.old)
+        × (result ≤ length opts.now)
+        × (take result cached_buf.new ≡ active_entries opts.now)
+    }
+{
+    cyclist_opt::activate_cached_opt(opts, cache_valid, cached_len, cached_buf)
+}

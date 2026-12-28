@@ -1,0 +1,60 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use take };
+ghost { from Rattle.cyclist_base.specs use step_next, step_prev, active_entries };
+
+/// Branch-based O(1) cyclic index step avoiding integer division/modulo.
+pub fn cycle_index_opt(cur: usize, n: usize, forward: u32) -> usize
+    requires { (1 ≤ n) × (cur < n) }
+    ensures {
+        (result < n)
+        × (result ≡ cond (eqb forward 0) (step_prev cur n) (step_next cur n))
+    }
+{
+    if forward == 0 {
+        if cur == 0 { n - 1 } else { cur - 1 }
+    } else if cur + 1 < n {
+        cur + 1
+    } else {
+        0
+    }
+}
+
+/// Cached activation lookup: when cache_valid == 1, reuses cached formatted slice without re-scanning;
+/// otherwise rebuilds via `format_options_base`. Proved to always deliver `active_entries opts`.
+pub fn activate_cached_opt(
+    opts: &[u32],
+    cache_valid: u32,
+    cached_len: usize,
+    cached_buf: &mut [u32],
+) -> usize
+    requires {
+        (length opts.now ≤ length cached_buf.old)
+        × (cache_valid ≢ 0 → (cached_len ≤ length opts.now) × (take cached_len cached_buf.old ≡ active_entries opts.now))
+    }
+    ensures {
+        (length cached_buf.new ≡ length cached_buf.old)
+        × (result ≤ length opts.now)
+        × (take result cached_buf.new ≡ active_entries opts.now)
+    }
+{
+    if cache_valid != 0 {
+        cached_len
+    } else {
+        cyclist_base::format_options_base(opts, cached_buf)
+    }
+}
+
+#[test]
+fn test_cyclist_opt_parity() {
+    assert!(cyclist_base::cycle_index_base(0, 3, 1) == cycle_index_opt(0, 3, 1));
+    assert!(cyclist_base::cycle_index_base(2, 3, 1) == cycle_index_opt(2, 3, 1));
+    assert!(cyclist_base::cycle_index_base(0, 3, 0) == cycle_index_opt(0, 3, 0));
+
+    let opts: [u32; 4] = [10, 0, 20, 30];
+    let mut buf: [u32; 4] = [0; 4];
+    let c1 = activate_cached_opt(&opts, 0, 0, &mut buf);
+    let c2 = activate_cached_opt(&opts, 1, c1, &mut buf);
+    assert!(c1 == 3 && c2 == 3 && buf[0] == 10 && buf[1] == 20 && buf[2] == 30);
+}

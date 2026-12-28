@@ -1,0 +1,19 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌++◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use take, drop
+from Rattle.cyclist_base.crate.given use format_options_base-given
+from Rattle.cyclist_base.specs use active_entries
+
+abbrev pub format_options_base {𝓁} : format_options_base-given {𝓁, _}
+format_options_base = record {
+  loop-i = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.i ≤ now.n)
+      × (now.k ≤ now.i)
+      × (take now.k now.out.old ++ active_entries (drop now.i now.opts.now) ≡ active_entries now.opts.now);
+  loop-i-measure = λ now. now.n - now.i;
+}
